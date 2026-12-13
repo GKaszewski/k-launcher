@@ -33,7 +33,7 @@ default-members = [
 resolver = "2"
 
 [workspace.package]
-version = "0.2.2"
+version = "0.2.3"
 edition = "2024"
 
 [workspace.dependencies]
@@ -66,4 +66,4 @@ ctrlc = "3"
 lto = true
 strip = true
 codegen-units = 1
-opt-level = 3
+opt-level = "s"

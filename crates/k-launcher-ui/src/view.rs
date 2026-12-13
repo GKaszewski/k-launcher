@@ -128,16 +128,38 @@ fn result_row<'a>(
 
 fn result_icon<'a>(icon_path: &'a Option<Arc<str>>, cfg: &AppearanceCfg) -> Element<'a, Message> {
     let size = cfg.icon_size;
-    match icon_path {
-        Some(p) if p.ends_with(".svg") => svg(svg::Handle::from_path(p.as_ref()))
+    let Some(p) = icon_path.as_deref() else {
+        return Space::new().width(size).height(size).into();
+    };
+    match icon_format(p) {
+        Some(IconFormat::Svg) => svg(svg::Handle::from_path(p))
             .width(size)
             .height(size)
             .into(),
-        Some(p) => image(image::Handle::from_path(p.as_ref()))
+        Some(IconFormat::Png) => image(image::Handle::from_path(p))
             .width(size)
             .height(size)
             .into(),
         None => Space::new().width(size).height(size).into(),
+    }
+}
+
+#[derive(Debug, PartialEq)]
+enum IconFormat {
+    Svg,
+    Png,
+}
+
+/// Only formats compiled into the renderer: iced's tiny-skia backend panics
+/// on redraw of an image it failed to decode.
+fn icon_format(path: &str) -> Option<IconFormat> {
+    let ext = std::path::Path::new(path).extension()?.to_str()?;
+    if ext.eq_ignore_ascii_case("svg") {
+        Some(IconFormat::Svg)
+    } else if ext.eq_ignore_ascii_case("png") {
+        Some(IconFormat::Png)
+    } else {
+        None
     }
 }
 
@@ -182,4 +204,18 @@ fn error_bar<'a>(msg: &'a str, cfg: &AppearanceCfg) -> Element<'a, Message> {
     .width(Length::Fill)
     .padding(style::ERROR_PADDING)
     .into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{IconFormat, icon_format};
+
+    #[test]
+    fn icon_format_matches_only_formats_the_renderer_decodes() {
+        assert_eq!(icon_format("/a/b.svg"), Some(IconFormat::Svg));
+        assert_eq!(icon_format("/a/b.PNG"), Some(IconFormat::Png));
+        assert_eq!(icon_format("/a/b.xpm"), None);
+        assert_eq!(icon_format("/a/b.jpg"), None);
+        assert_eq!(icon_format("/a/noext"), None);
+    }
 }
