@@ -1,14 +1,8 @@
 [package]
 name = "k-launcher"
-version = "0.2.1"
-edition = "2024"
+version.workspace = true
+edition.workspace = true
 default-run = "k-launcher"
-
-[profile.release]
-lto = true
-strip = true
-codegen-units = 1
-opt-level = 3
 
 [[bin]]
 name = "k-launcher"

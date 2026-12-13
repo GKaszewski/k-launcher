@@ -1,7 +1,7 @@
 [package]
 name = "k-launcher-ui-core"
-version = "0.2.1"
-edition = "2024"
+version.workspace = true
+edition.workspace = true
 
 [dependencies]
 k-launcher-config = { workspace = true }

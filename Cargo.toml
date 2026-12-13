@@ -32,6 +32,10 @@ default-members = [
 ]
 resolver = "2"
 
+[workspace.package]
+version = "0.2.2"
+edition = "2024"
+
 [workspace.dependencies]
 k-launcher = { path = "crates/k-launcher" }
 k-launcher-config = { path = "crates/k-launcher-config" }
@@ -57,3 +61,9 @@ thiserror = "2"
 parking_lot = "0.12"
 tracing = "0.1"
 ctrlc = "3"
+
+[profile.release]
+lto = true
+strip = true
+codegen-units = 1
+opt-level = 3
