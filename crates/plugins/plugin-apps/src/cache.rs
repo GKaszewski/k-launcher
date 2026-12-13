@@ -45,7 +45,9 @@ pub fn load_from_path(path: &Path) -> Option<HashMap<String, CachedEntry>> {
                 name_lowercase: e.name_lowercase,
                 keywords_lowercase: e.keywords_lowercase,
                 category: e.category.map(Arc::from),
-                icon: e.icon.map(Arc::from),
+                // Apps may have been removed since the cache was written; a
+                // dangling icon path makes the iced renderer panic.
+                icon: e.icon.filter(|p| Path::new(p).exists()).map(Arc::from),
                 exec: e.exec,
             };
             (e.id, cached)
@@ -107,4 +109,48 @@ pub fn build_entries(
             (id, cached)
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn entry_with_icon(id: &str, icon: &str) -> CachedEntry {
+        CachedEntry {
+            id: id.to_string(),
+            name: AppName::new(id.to_string()),
+            name_lowercase: id.to_lowercase(),
+            keywords_lowercase: vec![],
+            category: None,
+            icon: Some(Arc::from(icon)),
+            exec: id.to_string(),
+        }
+    }
+
+    #[test]
+    fn load_from_path_drops_icons_that_no_longer_exist() {
+        let dir = std::env::temp_dir().join(format!("k-launcher-icon-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let existing_icon = dir.join("present.png");
+        std::fs::write(&existing_icon, b"x").unwrap();
+        let missing_icon = dir.join("gone.png");
+        let cache_file = dir.join("apps.bin");
+
+        let entries = HashMap::from([
+            (
+                "a".to_string(),
+                entry_with_icon("a", existing_icon.to_str().unwrap()),
+            ),
+            (
+                "b".to_string(),
+                entry_with_icon("b", missing_icon.to_str().unwrap()),
+            ),
+        ]);
+        save_to_path(&cache_file, &entries);
+        let loaded = load_from_path(&cache_file).unwrap();
+        std::fs::remove_dir_all(&dir).ok();
+
+        assert_eq!(loaded["a"].icon.as_deref(), existing_icon.to_str());
+        assert_eq!(loaded["b"].icon, None);
+    }
 }
